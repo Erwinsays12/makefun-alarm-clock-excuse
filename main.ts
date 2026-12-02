@@ -19,6 +19,26 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const EXCUSE =
   "You set me for 5 AM, then unplugged me at 4:59. I didn't fail. I was assassinated.";
 
+// Gate the output against the competition's contract before writing it:
+// exactly one line, 1-100 characters, non-whitespace, valid UTF-8.
+// Fail loudly instead of silently shipping a line the judge would reject.
+function validate(line: string): void {
+  if (line.length === 0) throw new Error("entry is empty");
+  if (line.length > 100) {
+    throw new Error(`entry is ${line.length} characters, over the 100 cap`);
+  }
+  if (line.trim().length === 0) throw new Error("entry is only whitespace");
+  if (line.includes("\n") || line.includes("\r")) {
+    throw new Error("entry must be a single line");
+  }
+  // Round-trip through UTF-8: a lone surrogate would not survive it.
+  if (Buffer.from(line, "utf8").toString("utf8") !== line) {
+    throw new Error("entry is not valid UTF-8");
+  }
+}
+
+validate(EXCUSE);
+
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", EXCUSE, "utf8");
 
